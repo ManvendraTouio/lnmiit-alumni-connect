@@ -8,7 +8,19 @@ import type { Incoming, Outgoing } from "@/lib/bot/types";
 
 const env = (k: string) => process.env[k] ?? "";
 const GRAPH = () => `https://graph.facebook.com/${env("GRAPH_API_VERSION") || "v25.0"}`;
-const abs = (path: string) => (path.startsWith("http") ? path : `${env("PUBLIC_BASE_URL").replace(/\/$/, "")}${path}`);
+
+// Public address of this site, for image links Meta must download.
+// PUBLIC_BASE_URL wins; otherwise the routes fill it in from the incoming request (see setRequestBase).
+let requestBase = "";
+export function setRequestBase(headers: Headers) {
+  const host = headers.get("x-forwarded-host") ?? headers.get("host");
+  if (host && !/^(localhost|127\.)/.test(host)) requestBase = `https://${host.split(",")[0].trim()}`;
+}
+function baseUrl() {
+  const b = env("PUBLIC_BASE_URL").trim().replace(/^['"]|['"]$/g, "").replace(/\/+$/, "");
+  return /^https:\/\//.test(b) ? b : requestBase;
+}
+const abs = (path: string) => (path.startsWith("http") ? path : `${baseUrl()}${path}`);
 
 export function isConfigured() {
   return Boolean(env("WHATSAPP_TOKEN") && env("WHATSAPP_PHONE_NUMBER_ID"));
@@ -28,7 +40,7 @@ export function toPayload(to: string, m: Outgoing): Record<string, unknown> {
         type: "interactive",
         interactive: {
           type: "button",
-          ...(m.headerImage && env("PUBLIC_BASE_URL") ? { header: { type: "image", image: { link: abs(m.headerImage) } } } : {}),
+          ...(m.headerImage && baseUrl() ? { header: { type: "image", image: { link: abs(m.headerImage) } } } : {}),
           body: { text: m.body },
           ...(m.footer ? { footer: { text: m.footer } } : {}),
           action: { buttons: m.buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title } })) },
@@ -74,6 +86,8 @@ export async function sendTemplate(
   opts: { headerImage?: string; bodyParams?: string[] } = {}
 ) {
   const components: unknown[] = [];
+  if (opts.headerImage && !baseUrl())
+    return { ok: false, status: 400, json: { error: "This template needs a header image, but the site's public address is unknown. Set PUBLIC_BASE_URL (https://…) in Amplify and redeploy." } };
   if (opts.headerImage) components.push({ type: "header", parameters: [{ type: "image", image: { link: abs(opts.headerImage) } }] });
   if (opts.bodyParams?.length) components.push({ type: "body", parameters: opts.bodyParams.map((t) => ({ type: "text", text: t })) });
   return post({

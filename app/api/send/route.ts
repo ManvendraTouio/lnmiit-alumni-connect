@@ -8,7 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { mainMenu } from "@/lib/bot/engine";
-import { isConfigured, sendMessages, sendTemplate } from "@/lib/whatsapp";
+import { isConfigured, sendMessages, sendTemplate, setRequestBase } from "@/lib/whatsapp";
 import { listIntroRequests } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ const normalise = (n: string) => {
 };
 
 export async function POST(req: NextRequest) {
+  setRequestBase(req.headers);
   if (!isConfigured()) return NextResponse.json({ error: "WhatsApp is not configured yet (WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID)" }, { status: 400 });
 
   const b = (await req.json()) as {

@@ -5,7 +5,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { handle } from "@/lib/bot/engine";
-import { markRead, parseWebhook, sendMessages, verifySignature } from "@/lib/whatsapp";
+import { markRead, parseWebhook, sendMessages, setRequestBase, verifySignature } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  setRequestBase(req.headers);
   const raw = await req.text();
   if (!verifySignature(raw, req.headers.get("x-hub-signature-256"))) {
     return new NextResponse("Bad signature", { status: 401 });
