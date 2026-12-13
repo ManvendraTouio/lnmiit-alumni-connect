@@ -61,12 +61,18 @@ export function toPayload(to: string, m: Outgoing): Record<string, unknown> {
   }
 }
 
-async function post(body: Record<string, unknown>) {
-  const res = await fetch(`${GRAPH()}/${env("WHATSAPP_PHONE_NUMBER_ID")}/messages`, {
+async function post(body: Record<string, unknown>): Promise<{ ok: boolean; status: number; json: any }> {
+  let res: Response;
+  try {
+    res = await fetch(`${GRAPH()}/${env("WHATSAPP_PHONE_NUMBER_ID")}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env("WHATSAPP_TOKEN")}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+    });
+  } catch (e) {
+    console.error("[whatsapp] network error", e);
+    return { ok: false, status: 0, json: { error: { message: `Network error reaching Meta: ${String(e)}` } } };
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) console.error("[whatsapp] send failed", res.status, JSON.stringify(json));
   return { ok: res.ok, status: res.status, json };

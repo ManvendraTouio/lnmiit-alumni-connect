@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SendPanel from "@/components/SendPanel";
 import IntroPanel from "@/components/IntroPanel";
+import WebhookPanel from "@/components/WebhookPanel";
 import { getAssociation, listSectors, listStudentReps, findFounders } from "@/lib/db";
 import { isConfigured } from "@/lib/whatsapp";
 
@@ -25,6 +26,7 @@ export default function Dashboard() {
 
       <div className="grid" style={{ marginBottom: 18 }}>
         <SendPanel />
+        <WebhookPanel />
         <IntroPanel />
       </div>
 

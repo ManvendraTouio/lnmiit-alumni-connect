@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { mainMenu } from "@/lib/bot/engine";
 import { isConfigured, sendMessages, sendTemplate, setRequestBase } from "@/lib/whatsapp";
 import { listIntroRequests } from "@/lib/db";
+import { listWebhookEvents } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -49,5 +50,5 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
-  return NextResponse.json({ configured: isConfigured(), intros: listIntroRequests() });
+  return NextResponse.json({ configured: isConfigured(), intros: listIntroRequests(), webhook: listWebhookEvents() });
 }
