@@ -1,0 +1,44 @@
+{
+  "_note": "Drafts for WhatsApp Manager -> Message templates -> Create. Nothing here is submitted to Meta until you approve it. Header images live in /public/img.",
+  "templates": [
+    {
+      "name": "alumni_network_welcome",
+      "category": "MARKETING",
+      "language": "en",
+      "purpose": "First message to an alumnus or student (starts the conversation). Buttons lead straight into the bot's three journeys.",
+      "header": { "format": "IMAGE", "sample": "/img/welcome.png" },
+      "body": "Hi {{1}} 👋\n\nThe LNMIIT Alumni Network is now on WhatsApp. From this chat you can reach the student representatives, talk to the Alumni Association, or get introduced to alumni who have founded companies.\n\nWho would you like to connect with?",
+      "body_examples": ["Aayush"],
+      "footer": "Reply STOP to opt out",
+      "buttons": [
+        { "type": "QUICK_REPLY", "text": "Student Reps" },
+        { "type": "QUICK_REPLY", "text": "Alumni Association" },
+        { "type": "QUICK_REPLY", "text": "Founder Network" }
+      ]
+    },
+    {
+      "name": "founder_network_optin",
+      "category": "MARKETING",
+      "language": "en",
+      "purpose": "Consent round for the 354 founders in the sheet: ask before they are offered for introductions.",
+      "header": { "format": "IMAGE", "sample": "/img/founders.png" },
+      "body": "Hi {{1}}, this is the LNMIIT Alumni Association.\n\nWe're building a Founder Network so students and fellow alumni can ask for an introduction to alumni founders like you. Your number is never shared — we ask you first, every time.\n\nMay we list you as a founder of {{2}}?",
+      "body_examples": ["Aayush", "OpsLyft"],
+      "footer": "Reply STOP to opt out",
+      "buttons": [
+        { "type": "QUICK_REPLY", "text": "Yes, list me" },
+        { "type": "QUICK_REPLY", "text": "Not now" }
+      ]
+    },
+    {
+      "name": "intro_request_update",
+      "category": "UTILITY",
+      "language": "en",
+      "purpose": "Tells the requester what happened to their introduction request (sent outside the 24-hour window).",
+      "body": "Update on your request {{1}}: {{2}} has agreed to connect. We've shared your details with them and theirs with you below.\n\n{{3}}",
+      "body_examples": ["IN-4K2F", "Aayush Kumar", "Email: aayush@example.com"],
+      "footer": "LNMIIT Alumni Office",
+      "buttons": [{ "type": "QUICK_REPLY", "text": "Main menu" }]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "_note": "SAMPLE DATA ONLY - replace names and roles with the real ones.",
+  "studentReps": [
+    { "id": "rep-001", "name": "Sample Rep 1", "batch": 2027, "branch": "CSE", "role": "General Secretary, Student Council" },
+    { "id": "rep-002", "name": "Sample Rep 2", "batch": 2027, "branch": "ECE", "role": "Placement Coordinator" },
+    { "id": "rep-003", "name": "Sample Rep 3", "batch": 2028, "branch": "CCE", "role": "E-Cell Lead" }
+  ],
+  "association": {
+    "name": "LNMIIT Alumni Association",
+    "about": "The official alumni body of LNMIIT, Jaipur. We run mentoring, reunions, the founder network and student-alumni programmes.",
+    "officeBearers": [
+      { "id": "ob-001", "name": "Sample Bearer 1", "role": "President" },
+      { "id": "ob-002", "name": "Sample Bearer 2", "role": "Secretary" },
+      { "id": "ob-003", "name": "Sample Bearer 3", "role": "Treasurer" }
+    ],
+    "website": ""
+  }
+}

@@ -1,0 +1,19 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci
+    build:
+      commands:
+        # Amplify's Next.js runtime only sees env vars that are written to .env.production at build time
+        - env | grep -E '^(WHATSAPP_|GRAPH_API_VERSION|PUBLIC_BASE_URL|ADMIN_KEY)' >> .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*
