@@ -13,8 +13,9 @@ export function middleware(req: NextRequest) {
   if (!key) return NextResponse.next(); // local dev without a key
   const auth = req.headers.get("authorization") ?? "";
   if (auth.startsWith("Basic ")) {
-    const [user, pass] = atob(auth.slice(6)).split(":");
-    if (user === "admin" && pass === key) return NextResponse.next();
+    const decoded = atob(auth.slice(6));
+    const i = decoded.indexOf(":"); // the password itself may contain ":"
+    if (decoded.slice(0, i) === "admin" && decoded.slice(i + 1) === key) return NextResponse.next();
   }
   return new NextResponse("Login required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="LNMIIT Alumni Network"' } });
 }
