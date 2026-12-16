@@ -32,7 +32,15 @@ export type Alumnus = {
   consentToIntro: boolean;
 };
 
-export type Person = { id: string; name: string; role: string; batch?: number; branch?: string };
+/** Someone users may contact directly. phone = international digits, e.g. 918209243472 ("" = not shared yet). */
+export type Person = { id: string; name: string; role: string; batch?: string; branch?: string; phone?: string };
+
+/**
+ * An alumni chapter (city group). joinMode:
+ *  "open"     -> the bot gives the group invite link straight away (needs inviteLink)
+ *  "approval" -> the bot sends the person to the chapter coordinator, who checks they're an alum and adds them
+ */
+export type Chapter = { id: string; name: string; region: string; coordinatorId: string; inviteLink: string; joinMode: "open" | "approval" };
 
 export type IntroRequest = {
   id: string; // also the reference shown to the user, e.g. IN-4K2F
@@ -40,7 +48,9 @@ export type IntroRequest = {
   at: string;
   fromWaId: string;
   fromName?: string;
-  targetType: "founder" | "studentRep" | "association" | "help";
+  targetType: "founder" | "studentRep" | "association" | "help" | "chapter";
+  category?: string;
+  text?: string;
   targetId: string;
   targetName: string;
   status: "new" | "sent" | "done";
@@ -51,6 +61,7 @@ const alumni = ((alumniFile as unknown) as { alumni: Alumnus[] }).alumni
   .sort((a, b) => Number(b.current) - Number(a.current) || a.name.localeCompare(b.name));
 const network = networkFile as {
   studentReps: Person[];
+  chapters?: Chapter[];
   association: { name: string; about: string; officeBearers: Person[]; website: string };
 };
 
@@ -101,6 +112,16 @@ export function listStudentReps(): Person[] {
 export function getStudentRep(id: string): Person | undefined {
   return network.studentReps.find((r) => r.id === id);
 }
+export function listChapters(): Chapter[] {
+  return network.chapters ?? [];
+}
+export function getChapter(id: string): Chapter | undefined {
+  return listChapters().find((c) => c.id === id);
+}
+/** Anyone with a public contact role: club coordinators + LAA office bearers. */
+export function getContact(id: string): Person | undefined {
+  return [...network.studentReps, ...network.association.officeBearers].find((p) => p.id === id);
+}
 export function getAssociation() {
   return network.association;
 }
@@ -112,7 +133,7 @@ g.__intros ??= [];
 export function logIntroRequest(r: Omit<IntroRequest, "id" | "at" | "status">): IntroRequest {
   const req: IntroRequest = {
     ...r,
-    id: `${r.targetType === "help" ? "HP" : "IN"}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+    id: `${{ help: "HP", chapter: "CH" }[r.targetType as string] ?? "IN"}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
     at: new Date().toISOString(),
     status: "new",
   };

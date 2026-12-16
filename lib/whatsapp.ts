@@ -46,6 +46,18 @@ export function toPayload(to: string, m: Outgoing): Record<string, unknown> {
           action: { buttons: m.buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title } })) },
         },
       };
+    case "cta":
+      return {
+        ...base,
+        type: "interactive",
+        interactive: {
+          type: "cta_url",
+          ...(m.header ? { header: { type: "text", text: m.header } } : {}),
+          body: { text: m.body },
+          ...(m.footer ? { footer: { text: m.footer } } : {}),
+          action: { name: "cta_url", parameters: { display_text: m.button.title, url: m.button.url } },
+        },
+      };
     case "list":
       return {
         ...base,

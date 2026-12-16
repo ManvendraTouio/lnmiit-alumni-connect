@@ -21,6 +21,13 @@ export type Outgoing =
       button: string; // <= 20 chars
       sections: { title: string; rows: { id: string; title: string; description?: string }[] }[];
     }
-  | { kind: "image"; image: string; caption?: string };
+  | { kind: "image"; image: string; caption?: string }
+  | {
+      kind: "cta"; // one URL button (e.g. tap-to-chat on WhatsApp). Button title <= 20 chars
+      body: string;
+      header?: string;
+      footer?: string;
+      button: { title: string; url: string };
+    };
 
 export type Ctx = { waId: string; name?: string };

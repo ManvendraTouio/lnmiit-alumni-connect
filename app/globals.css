@@ -75,6 +75,7 @@ th { font-family: var(--mono); background: #f4f2ed; font-size: 12px; text-transf
 .wa-btns { display: flex; flex-direction: column; margin: 6px -9px -7px; border-top: 1px solid #e9edef; }
 .wa-btns button { background: none; border: 0; border-top: 1px solid #e9edef; padding: 9px; color: #027eb5; font-weight: 600; font-size: 14px; cursor: pointer; }
 .wa-btns button:first-child { border-top: 0; }
+.wa-btns a.wa-link { display: block; text-align: center; padding: 9px; color: #027eb5; font-weight: 600; font-size: 14px; text-decoration: none; }
 .wa-input { display: flex; gap: 8px; padding: 8px; background: #f0f2f5; }
 .wa-input input { border-radius: 20px; border: 0; padding: 10px 14px; }
 .wa-input button { border: 0; background: var(--wa-green); color: #fff; border-radius: 50%; width: 42px; height: 42px; font-size: 18px; cursor: pointer; flex: none; }

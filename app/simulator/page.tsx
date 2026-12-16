@@ -115,6 +115,17 @@ function BotBubble({ m, onReply, onOpenList }: { m: Outgoing; onReply: (id: stri
         {m.caption && fmt(m.caption)}
       </div>
     );
+  if (m.kind === "cta")
+    return (
+      <div className="bubble">
+        {m.header && <div className="head">{m.header}</div>}
+        {fmt(m.body)}
+        {m.footer && <div className="foot">{m.footer}</div>}
+        <div className="wa-btns">
+          <a href={m.button.url} target="_blank" rel="noreferrer" className="wa-link">↗ {m.button.title}</a>
+        </div>
+      </div>
+    );
   if (m.kind === "buttons")
     return (
       <div className="bubble">

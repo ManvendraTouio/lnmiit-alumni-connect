@@ -12,33 +12,74 @@ import {
   findFounders,
   getAlumnus,
   getAssociation,
-  getStudentRep,
+  getChapter,
+  getContact,
+  listChapters,
   listCities,
   listSectors,
   listStudentReps,
   logIntroRequest,
   type Alumnus,
+  type Person,
 } from "@/lib/db";
+import { classify } from "./classify";
 import type { Ctx, Incoming, Outgoing } from "./types";
 
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n - 1).trimEnd() + "…");
 const GREETINGS = /^(hi+|hello|hey+|hii+|namaste|start|menu|home|hola)\b/i;
 const MENU_BTN = { id: "menu", title: "Main menu" };
-const PERSON_BTN = { id: "help", title: "Talk to a person" };
 const PAGE = 9; // 9 people + 1 "More" row = WhatsApp's 10-row list limit
 const FOOTER = "Type menu anytime · help for a person";
 
+/** wa.me link that opens a chat with `phone`, with the first message already typed in. */
+export function waLink(phone: string, text: string) {
+  return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
+const prettyPhone = (p: string) => {
+  const d = p.replace(/\D/g, "");
+  return d.startsWith("91") && d.length === 12 ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+${d}`;
+};
+const firstName = (n: string) => n.split(" ")[0];
+
+/** One tap-to-chat card per person. People without a number are listed in a closing text instead. */
+function contactCards(people: Person[], opening: (p: Person) => string, footer?: string): Outgoing[] {
+  const withPhone = people.filter((p) => p.phone);
+  const without = people.filter((p) => !p.phone);
+  const cards: Outgoing[] = withPhone.map((p, i) => ({
+    kind: "cta",
+    body: `*${p.name}*${p.batch ? ` · ${p.batch}` : ""}\n${p.role}\n📞 ${prettyPhone(p.phone!)}`,
+    ...(i === withPhone.length - 1 && !without.length && footer ? { footer } : {}),
+    button: { title: "Chat on WhatsApp", url: waLink(p.phone!, opening(p)) },
+  }));
+  if (without.length)
+    cards.push({
+      kind: "buttons",
+      body: without.map((p) => `*${p.name}* — ${p.role}${p.batch ? ` (${p.batch})` : ""}`).join("\n") + "\n\nReach them through any committee member above.",
+      buttons: [MENU_BTN],
+    });
+  return cards;
+}
+
 export function mainMenu(ctx: Ctx): Outgoing {
-  const first = ctx.name?.split(" ")[0];
+  const first = ctx.name ? firstName(ctx.name) : "";
+  const n = findFounders({}).length;
   return {
-    kind: "buttons",
-    headerImage: "/img/welcome.png",
-    body: `Hi${first ? " " + first : ""} 👋 Welcome to the *LNMIIT Alumni Network*.\n\nWho would you like to connect with today?`,
+    kind: "list",
+    header: "LNMIIT Alumni Network",
+    body: `Hi${first ? " " + first : ""} 👋 Welcome to the *LNMIIT Alumni Network* on WhatsApp.\n\nWho would you like to connect with today?`,
     footer: FOOTER,
-    buttons: [
-      { id: "m:reps", title: "Student Reps" },
-      { id: "m:assoc", title: "Alumni Association" },
-      { id: "m:founders", title: "Founder Network" },
+    button: "See options",
+    sections: [
+      {
+        title: "Connect",
+        rows: [
+          { id: "m:reps", title: "Club Coordinators", description: "Student coordinators on campus — chat directly" },
+          { id: "m:assoc", title: "Alumni Association (LAA)", description: "President, Secretary and committee — chat directly" },
+          { id: "m:founders", title: "Founder Network", description: `${n} alumni founders — ask for an introduction` },
+          { id: "m:chapters", title: "Alumni Chapters", description: "Join your city's alumni group" },
+        ],
+      },
+      { title: "Help", rows: [{ id: "help", title: "Talk to a person", description: "Leave a request for the Alumni Office" }] },
     ],
   };
 }
@@ -48,29 +89,34 @@ export function handle(msg: Incoming, ctx: Ctx): Outgoing[] {
     const t = msg.text.trim();
     if (GREETINGS.test(t)) return [mainMenu(ctx)];
     if (/^list me\b/i.test(t)) return handle({ kind: "reply", id: "optin:yes" }, ctx);
-    if (/^(help|human|person|agent)\b/i.test(t)) return handle({ kind: "reply", id: "help" }, ctx);
+    if (/^(help|human|person|agent)$/i.test(t)) return handle({ kind: "reply", id: "help" }, ctx);
     if (/^stop\b/i.test(t))
       return [{ kind: "text", text: "Understood — you won't get updates from us. Send *hi* anytime if you change your mind." }];
-    // Anything else = founder search ("fintech", "Jaipur", a name or company)
-    if (t.length >= 3) {
+
+    // A short message is probably a founder search ("fintech", "Jaipur", a company name)
+    const words = t.split(/\s+/).filter(Boolean);
+    if (t.length >= 3 && words.length <= 3 && !t.includes("?")) {
       const hits = findFounders({ text: t });
       if (hits.length) return [foundersList(hits, `“${cut(t, 24)}”`, `f:q:${cut(t, 40)}`, 1)];
-      return [
-        {
-          kind: "buttons",
-          body: `I couldn't find a founder matching “${cut(t, 40)}”. Try a company, a city or a word like *fintech*.`,
-          buttons: [{ id: "m:founders", title: "Founder Network" }, MENU_BTN, PERSON_BTN],
-        },
-      ];
     }
-    return [mainMenu(ctx)];
+    // Anything else is a request for the Alumni Office: log it as a ticket with a category
+    if (words.length >= 3 || t.includes("?")) return [ticketReply(t, ctx)];
+    return [
+      {
+        kind: "buttons",
+        body: `I couldn't find anything for “${cut(t, 40)}”. Pick an option, or write your question in a sentence and I'll pass it to the Alumni Office.`,
+        buttons: [MENU_BTN, { id: "help", title: "Talk to a person" }],
+      },
+    ];
   }
 
   // Template quick-reply buttons arrive with their button text as payload.
   const byTitle: Record<string, string> = {
     "student reps": "m:reps",
+    "club coordinators": "m:reps",
     "alumni association": "m:assoc",
     "founder network": "m:founders",
+    "alumni chapters": "m:chapters",
     "main menu": "menu",
     "yes, list me": "optin:yes",
     "not now": "optin:no",
@@ -95,59 +141,72 @@ export function handle(msg: Incoming, ctx: Ctx): Outgoing[] {
 
   // ---------- A person ----------
   if (id === "help") {
-    const r = logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType: "help", targetId: "office", targetName: "Alumni Office" });
+    const r = logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType: "help", targetId: "office", targetName: "Alumni Office", category: "General" });
     return [
       {
         kind: "buttons",
-        body: `I've let the *Alumni Office* know. A person will reply here, usually within 1 working day.\nRef *${r.id}*`,
+        body: `I've let the *Alumni Office* know. A person will reply here, usually within 1 working day.\n\nTo speed things up, send your question as a message now.\nRef *${r.id}*`,
         buttons: [MENU_BTN],
       },
     ];
   }
 
-  // ---------- Student representatives ----------
+  // ---------- Club coordinators: tap-to-chat ----------
   if (id === "m:reps") {
+    return contactCards(
+      listStudentReps(),
+      (p) => `Hi ${firstName(p.name)}, I'm reaching out to you regarding the LNMIIT Alumni Network.`,
+      FOOTER
+    );
+  }
+
+  // ---------- LAA committee: tap-to-chat ----------
+  if (id === "m:assoc") {
+    const a = getAssociation();
+    return contactCards(
+      a.officeBearers,
+      (p) => `Hi ${firstName(p.name)}, I am reaching out to you regarding the alumni association.`,
+      FOOTER
+    );
+  }
+
+  // ---------- Alumni chapters ----------
+  if (id === "m:chapters") {
+    const chapters = listChapters();
+    if (!chapters.length) return [{ kind: "buttons", body: "Chapters are being set up. Tap *Talk to a person* and tell us your city.", buttons: [{ id: "help", title: "Talk to a person" }, MENU_BTN] }];
+    const regions = [...new Set(chapters.map((c) => c.region))];
     return [
       {
         kind: "list",
-        header: "Student Representatives",
-        body: "Pick a student representative to connect with. I'll pass your request on — your number is only shared if they agree.",
-        button: "See reps",
+        header: "Alumni Chapters",
+        body: "Pick your chapter. Chapter groups are for verified LNMIIT alumni, so a coordinator adds you.",
+        button: "Choose chapter",
         footer: FOOTER,
-        sections: [
-          {
-            title: "Current reps",
-            rows: listStudentReps()
-              .slice(0, 10)
-              .map((r) => ({ id: `rep:${r.id}`, title: cut(r.name, 24), description: cut([r.role, r.branch, r.batch].filter(Boolean).join(" · "), 72) })),
-          },
-        ],
+        sections: regions.map((r) => ({
+          title: cut(r, 24),
+          rows: chapters.filter((c) => c.region === r).slice(0, 10).map((c) => ({ id: `ch:${c.id}`, title: cut(c.name, 24) })),
+        })),
       },
     ];
   }
-  if (id.startsWith("rep:")) {
-    const rep = getStudentRep(id.slice(4));
-    if (!rep) return [mainMenu(ctx)];
+  if (id.startsWith("ch:")) {
+    const c = getChapter(id.slice(3));
+    if (!c) return [mainMenu(ctx)];
+    const me = ctx.name ? ` I'm ${ctx.name},` : " I'm";
+    logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType: "chapter", targetId: c.id, targetName: `${c.name} chapter`, category: "Chapters & groups" });
+    if (c.joinMode === "open" && c.inviteLink)
+      return [{ kind: "cta", body: `*${c.name} chapter*\nTap below to join the group. Please introduce yourself with your name, batch and branch.`, footer: FOOTER, button: { title: "Join the group", url: c.inviteLink } }];
+    const coord = getContact(c.coordinatorId);
+    if (!coord?.phone) return [handle({ kind: "reply", id: "help" }, ctx)[0]];
     return [
       {
-        kind: "buttons",
-        body: `*${rep.name}*\n${rep.role}${rep.branch ? `\n${rep.branch} · Batch of ${rep.batch ?? "—"}` : ""}\n\nWould you like me to connect you?`,
-        buttons: [{ id: `intro:rep:${rep.id}`, title: "Request connect" }, { id: "m:reps", title: "Other reps" }, MENU_BTN],
-      },
-    ];
-  }
-
-  // ---------- Alumni association ----------
-  if (id === "m:assoc") {
-    const a = getAssociation();
-    const bearers = a.officeBearers.map((b) => `• ${b.name} — ${b.role}`).join("\n");
-    return [
-      {
-        kind: "buttons",
-        headerImage: "/img/association.png",
-        body: cut(`*${a.name}*\n${a.about}\n\n*Office bearers*\n${bearers}`, 1024),
+        kind: "cta",
+        body: `*${c.name} chapter*\nChapter groups are only for LNMIIT alumni. Message *${coord.name}* (${coord.role}) — they'll check your details and add you to the group.\n\nThe message is ready to send: just add your batch and branch.`,
         footer: FOOTER,
-        buttons: [{ id: "intro:assoc:team", title: "Talk to the team" }, MENU_BTN],
+        button: {
+          title: `Message ${cut(firstName(coord.name), 12)}`,
+          url: waLink(coord.phone, `Hi ${firstName(coord.name)},${me} an LNMIIT alum (batch: ___, branch: ___). I'd like to join the ${c.name} chapter group.`),
+        },
       },
     ];
   }
@@ -161,45 +220,29 @@ export function handle(msg: Incoming, ctx: Ctx): Outgoing[] {
         headerImage: "/img/founders.png",
         body: `*${n} LNMIIT alumni* have founded companies. How would you like to find them?\n\nYou can also just type a company, a city or a word like *fintech*.`,
         footer: FOOTER,
-        buttons: [
-          { id: "f:cities", title: "By city" },
-          { id: "f:sectors", title: "By sector" },
-          MENU_BTN,
-        ],
+        buttons: [{ id: "f:cities", title: "By city" }, { id: "f:sectors", title: "By sector" }, MENU_BTN],
       },
     ];
   }
   if (id === "f:cities") {
-    const cities = listCities();
     return [
       {
         kind: "list",
         header: "Founders by city",
         body: "Where should they be based?",
         button: "Choose a city",
-        sections: [
-          {
-            title: "Cities",
-            rows: cities.slice(0, 10).map((c) => ({ id: `f:city:${c.city}:1`, title: cut(c.city, 24), description: `${c.count} founders` })),
-          },
-        ],
+        sections: [{ title: "Cities", rows: listCities().slice(0, 10).map((c) => ({ id: `f:city:${c.city}:1`, title: cut(c.city, 24), description: `${c.count} founders` })) }],
       },
     ];
   }
   if (id === "f:sectors") {
-    const sectors = listSectors();
     return [
       {
         kind: "list",
         header: "Founders by sector",
         body: "Sectors are grouped from LinkedIn profiles, so a few may be off. Pick one:",
         button: "Choose a sector",
-        sections: [
-          {
-            title: "Sectors",
-            rows: sectors.slice(0, 10).map((s) => ({ id: `f:sector:${s.sector}:1`, title: cut(s.sector, 24), description: `${s.count} founders` })),
-          },
-        ],
+        sections: [{ title: "Sectors", rows: listSectors().slice(0, 10).map((s) => ({ id: `f:sector:${s.sector}:1`, title: cut(s.sector, 24), description: `${s.count} founders` })) }],
       },
     ];
   }
@@ -215,27 +258,33 @@ export function handle(msg: Incoming, ctx: Ctx): Outgoing[] {
     return [founderCard(f)];
   }
 
-  // ---------- Intro requests (contact details are never shared without consent) ----------
+  // ---------- Founder intro requests (founders' contact details are never shared without consent) ----------
   if (id.startsWith("intro:")) {
     const [, type, targetId] = id.split(":");
-    let targetName = "the Alumni Association team";
-    let targetType: "founder" | "studentRep" | "association" = "association";
-    if (type === "founder") {
-      targetType = "founder";
-      targetName = getAlumnus(targetId)?.name ?? "the founder";
-    } else if (type === "rep") {
-      targetType = "studentRep";
-      targetName = getStudentRep(targetId)?.name ?? "the student rep";
-    }
-    const r = logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType, targetId, targetName });
-    const body =
-      targetType === "association"
-        ? `Done — the *Alumni Association* team will reply here, usually within 1 working day.\nRef *${r.id}*`
-        : `I've asked *${targetName}* privately whether they'd like to connect. I'll only share contact details if they agree — usually within 3 days.\nRef *${r.id}*`;
-    return [{ kind: "buttons", body, buttons: [MENU_BTN] }];
+    if (type === "assoc") return handle({ kind: "reply", id: "m:assoc" }, ctx);
+    const targetName = getAlumnus(targetId)?.name ?? "the founder";
+    const r = logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType: "founder", targetId, targetName, category: "Startups & founders" });
+    return [
+      {
+        kind: "buttons",
+        body: `I've asked *${targetName}* privately whether they'd like to connect. I'll only share contact details if they agree — usually within 3 days.\nRef *${r.id}*`,
+        buttons: [MENU_BTN],
+      },
+    ];
   }
 
   return [mainMenu(ctx)];
+}
+
+/** Free text that isn't a menu choice or a search: log it as a categorised ticket for the Alumni Office. */
+function ticketReply(text: string, ctx: Ctx): Outgoing {
+  const category = classify(text);
+  const r = logIntroRequest({ fromWaId: ctx.waId, fromName: ctx.name, targetType: "help", targetId: "office", targetName: "Alumni Office", category, text: cut(text, 1000) });
+  return {
+    kind: "buttons",
+    body: `Thanks — I've logged this for the *Alumni Office* under *${category}*. A person will reply here, usually within 1 working day.\nRef *${r.id}*`,
+    buttons: [MENU_BTN],
+  };
 }
 
 function founderCard(f: Alumnus): Outgoing {

@@ -1,18 +1,30 @@
 {
-  "_note": "SAMPLE DATA ONLY - replace names and roles with the real ones.",
+  "_note": "Club coordinators and LAA committee are shared with WhatsApp users on purpose (tap-to-chat). Chapters: list from the design prototype, routed to the Alumni Secretary until each chapter has its own coordinator and invite link.",
   "studentReps": [
-    { "id": "rep-001", "name": "Sample Rep 1", "batch": 2027, "branch": "CSE", "role": "General Secretary, Student Council" },
-    { "id": "rep-002", "name": "Sample Rep 2", "batch": 2027, "branch": "ECE", "role": "Placement Coordinator" },
-    { "id": "rep-003", "name": "Sample Rep 3", "batch": 2028, "branch": "CCE", "role": "E-Cell Lead" }
+    { "id": "cc-venaya", "name": "Venaya Mulani", "batch": "Y23", "role": "Club Coordinator", "phone": "918209243472" },
+    { "id": "cc-gursimran", "name": "Gursimran Kaur", "batch": "Y23", "role": "Club Coordinator", "phone": "919214565909" },
+    { "id": "cc-mudit", "name": "Mudit Kumar Dwivedi", "batch": "Y23", "role": "Club Coordinator", "phone": "916306897427" }
   ],
   "association": {
-    "name": "LNMIIT Alumni Association",
-    "about": "The official alumni body of LNMIIT, Jaipur. We run mentoring, reunions, the founder network and student-alumni programmes.",
+    "name": "LNMIIT Alumni Association (LAA)",
+    "about": "The official alumni body of LNMIIT, Jaipur. We run mentoring, reunions, chapters, the founder network and student–alumni programmes.",
     "officeBearers": [
-      { "id": "ob-001", "name": "Sample Bearer 1", "role": "President" },
-      { "id": "ob-002", "name": "Sample Bearer 2", "role": "Secretary" },
-      { "id": "ob-003", "name": "Sample Bearer 3", "role": "Treasurer" }
+      { "id": "laa-president", "name": "Sandeep Sognai", "batch": "Y13", "role": "President", "phone": "918233842236" },
+      { "id": "laa-vp", "name": "Naman Varma", "role": "Vice President", "phone": "" },
+      { "id": "laa-secretary", "name": "Manvendra Singh", "batch": "Y16", "role": "Secretary", "phone": "918949019371" },
+      { "id": "laa-treasurer", "name": "Greek Sachdeva", "batch": "Y19", "role": "Treasurer", "phone": "919461160295" }
     ],
     "website": ""
-  }
+  },
+  "chapters": [
+    { "id": "ch-del", "name": "Delhi NCR", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-blr", "name": "Bengaluru", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-jpr", "name": "Jaipur", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-mum", "name": "Mumbai", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-hyd", "name": "Hyderabad", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-pune", "name": "Pune", "region": "India", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-uae", "name": "Dubai / UAE", "region": "International", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-eu", "name": "Europe & UK", "region": "International", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" },
+    { "id": "ch-us", "name": "USA", "region": "International", "coordinatorId": "laa-secretary", "inviteLink": "", "joinMode": "approval" }
+  ]
 }
